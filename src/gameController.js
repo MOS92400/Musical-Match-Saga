@@ -510,7 +510,7 @@ export function restartTimerForLevel() {
   startTimer(
     gameState,
     dom.timerDisplay,
-    () => handleLevelLose(dom.restartLevelModal, dom.confirmRestartBtn, dom.confirmNextLevelBtn)
+    () => handleLevelLose(dom.restartLevelModal, dom.confirmRestartBtn, dom.confirmNextLevelBtn, { pause: true })
   );
 }
 

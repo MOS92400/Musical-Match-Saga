@@ -5,7 +5,7 @@ import { getHighScore, saveHighScore, saveHighestLevel, addLeaderboardEntry, sav
 import { announce, formatScore, prefersReducedMotion } from './utils.js';
 import { reportSaveFailureOnce, clearProgressOrReport, saveLevelStartOrReport } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
-import { MOVE_BONUS, TIME_BONUS, TIMER_MODES } from './constants.js';
+import { BOARD_SIZE, MOVE_BONUS, TIME_BONUS, TIMER_MODES, WIN_WAVE_DURATION_MS, WIN_WAVE_COLUMN_DELAY_MS, LEVEL_LOSE_PAUSE_MS, REDUCED_MOTION_RESULT_PAUSE_MS, RESULT_SKIP_GRACE_MS } from './constants.js';
 import { updateLivesDisplay, updateScoreDisplay, updateTotalScoreDisplay } from './ui.js';
 import { recordLevelWin, evaluateAchievements } from './achievements.js';
 import {
@@ -176,7 +176,74 @@ function applyWinBonus() {
     if (totalScoreDisplay) { updateTotalScoreDisplay(totalScoreDisplay, gameState.totalScore); }
 }
 
-export function handleLevelWin() {
+// Starts the win wave: every tile hops, one column after another. Only a
+// temporary transform, so special pieces stay where they are. With reduce
+// motion there is no wave at all. Returns a function that clears the wave.
+function startWinWave() {
+    if (!gameBoard || prefersReducedMotion()) { return () => {}; }
+    const cells = Array.from(gameBoard.querySelectorAll('.cell'));
+    cells.forEach((cell, index) => {
+        cell.style.setProperty('--win-wave-delay', `${(index % BOARD_SIZE) * WIN_WAVE_COLUMN_DELAY_MS}ms`);
+        cell.classList.add('win-wave');
+    });
+    return () => {
+        cells.forEach(cell => {
+            cell.classList.remove('win-wave');
+            cell.style.removeProperty('--win-wave-delay');
+        });
+    };
+}
+
+// Waits before a result dialog opens. A tap, click or key press skips the
+// wait, except in the first RESULT_SKIP_GRACE_MS, so the tap that won (or
+// lost) the level cannot skip it by accident. Home is not a skip: pressing
+// it during the wave or pause opens nothing over the result dialog.
+function waitBeforeResultDialog(durationMs, clearWave) {
+    return new Promise(resolve => {
+        const startedAt = Date.now();
+        let finished = false;
+        const finish = () => {
+            if (finished) { return; }
+            finished = true;
+            window.clearTimeout(timerId);
+            document.removeEventListener('pointerdown', skip);
+            document.removeEventListener('keydown', skip);
+            clearWave();
+            resolve();
+        };
+        const skip = event => {
+            if (Date.now() - startedAt < RESULT_SKIP_GRACE_MS) { return; }
+            if (event.target?.closest?.('#homeBtn')) { return; }
+            finish();
+        };
+        const timerId = window.setTimeout(finish, durationMs);
+        document.addEventListener('pointerdown', skip);
+        document.addEventListener('keydown', skip);
+    });
+}
+
+// The result is always saved first; only showing the dialog waits. Without
+// the celebrate/pause option the dialog opens straight away, as before, so
+// Continue on an already-won level and End the Level are unchanged.
+async function showResult(showDialog, { celebrate = false, pause = false } = {}) {
+    if (!celebrate && !pause) {
+        showDialog();
+        return;
+    }
+    const reducedMotion = prefersReducedMotion();
+    const durationMs = celebrate
+        ? (reducedMotion ? REDUCED_MOTION_RESULT_PAUSE_MS : WIN_WAVE_DURATION_MS)
+        : LEVEL_LOSE_PAUSE_MS;
+    const sessionId = gameState.sessionId || 0;
+    await waitBeforeResultDialog(durationMs, celebrate ? startWinWave() : () => {});
+    // Leaving during the wave or pause (for example through the other-tab
+    // dialog) invalidates the session: the result is already saved, and its
+    // dialog must not open over the menu or a new game.
+    if ((gameState.sessionId || 0) !== sessionId) { return; }
+    showDialog();
+}
+
+export async function handleLevelWin({ celebrate = false } = {}) {
     // Zen sessions have no levels to win and never touch Best Score.
     if (gameState.mode === 'zen') { return; }
     clearSelectedCell(gameBoard);
@@ -209,17 +276,20 @@ export function handleLevelWin() {
         clearProgressOrReport();
         // The game is over, so there is no save for useThisTab() to re-apply.
         gameState.levelEndSave = null;
+        const rank = recordFinishedGame(finalScore, LEVELS.length, true);
 
-        if (congratsFinalScore) {
-            congratsFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
-        }
-        toggleNewBest(congratsNewBest, isNewBest);
-        showLeaderboardRank(congratsLeaderboardRank, recordFinishedGame(finalScore, LEVELS.length, true));
-        if (congratsModal) { congratsModal.classList.remove('hidden'); }
-        launchWinCelebration(true);
-        announce(isNewBest
-            ? `Congratulations! You completed all levels. New best score: ${formatScore(finalScore)}!`
-            : `Congratulations! You completed all levels with a total score of ${formatScore(finalScore)}.`);
+        await showResult(() => {
+            if (congratsFinalScore) {
+                congratsFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
+            }
+            toggleNewBest(congratsNewBest, isNewBest);
+            showLeaderboardRank(congratsLeaderboardRank, rank);
+            if (congratsModal) { congratsModal.classList.remove('hidden'); }
+            launchWinCelebration(true);
+            announce(isNewBest
+                ? `Congratulations! You completed all levels. New best score: ${formatScore(finalScore)}!`
+                : `Congratulations! You completed all levels with a total score of ${formatScore(finalScore)}.`);
+        }, { celebrate });
         return;
     }
 
@@ -236,27 +306,30 @@ export function handleLevelWin() {
     // autoSaveProgress() does nothing once levelComplete is true.
     gameState.levelEndSave = levelStart;
 
-    // Show next level modal and ensure Next Level button is visible
-    if (nextLevelTitle) {
-        nextLevelTitle.textContent = `Level ${gameState.level} complete!`;
-    }
-
-    if (levelScore) {
-        levelScore.textContent = `Score: ${formatScore(gameState.score)}`;
-        levelScore.classList.remove('hidden');
-    }
-    if (levelBest) {
-        levelBest.textContent = `Level best: ${formatScore(levelBestResult.best)}`;
-        levelBest.classList.remove('hidden');
-    }
-    toggleNewBest(newLevelBest, levelBestResult.isNewBest);
-    if (nextLevelModal) { nextLevelModal.classList.remove('hidden'); }
-    if (confirmNextLevelBtn) { confirmNextLevelBtn.classList.remove('hidden'); }
-    launchWinCelebration(false);
-    announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}.${levelBestResult.isNewBest ? ' New level best!' : ''} Ready for the next challenge.`);
+    const level = gameState.level;
+    const score = gameState.score;
+    await showResult(() => {
+        // Show next level modal and ensure Next Level button is visible
+        if (nextLevelTitle) {
+            nextLevelTitle.textContent = `Level ${level} complete!`;
+        }
+        if (levelScore) {
+            levelScore.textContent = `Score: ${formatScore(score)}`;
+            levelScore.classList.remove('hidden');
+        }
+        if (levelBest) {
+            levelBest.textContent = `Level best: ${formatScore(levelBestResult.best)}`;
+            levelBest.classList.remove('hidden');
+        }
+        toggleNewBest(newLevelBest, levelBestResult.isNewBest);
+        if (nextLevelModal) { nextLevelModal.classList.remove('hidden'); }
+        if (confirmNextLevelBtn) { confirmNextLevelBtn.classList.remove('hidden'); }
+        launchWinCelebration(false);
+        announce(`Level ${level} complete! Score: ${formatScore(score)}.${levelBestResult.isNewBest ? ' New level best!' : ''} Ready for the next challenge.`);
+    }, { celebrate });
 }
 
-export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
+export async function handleLevelLose(restartContainer, restartBtn, nextLevelBtn, { pause = false } = {}) {
     // Zen sessions never end on their own and never cost a life.
     if (gameState.mode === 'zen') { return; }
     clearSelectedCell(gameBoard);
@@ -296,22 +369,24 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         clearProgressOrReport();
         // The game is over, so there is no save for useThisTab() to re-apply.
         gameState.levelEndSave = null;
+        const rank = recordFinishedGame(finalScore, level, false);
 
-        if (gameOverFinalScore) {
-            gameOverFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
-        }
-
-        if (gameOverLevel) {
-            gameOverLevel.textContent = `You reached level ${level}`;
-        }
-        toggleNewBest(gameOverNewBest, isNewBest);
-        showLeaderboardRank(gameOverLeaderboardRank, recordFinishedGame(finalScore, level, false));
-        if (gameOverModal) {
-            gameOverModal.classList.remove('hidden');
-        }
-        announce(isNewBest
-            ? `Game over on level ${level}. New best score: ${formatScore(finalScore)}!`
-            : `Game over on level ${level}. You've run out of lives. Total score: ${formatScore(finalScore)}.`);
+        await showResult(() => {
+            if (gameOverFinalScore) {
+                gameOverFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
+            }
+            if (gameOverLevel) {
+                gameOverLevel.textContent = `You reached level ${level}`;
+            }
+            toggleNewBest(gameOverNewBest, isNewBest);
+            showLeaderboardRank(gameOverLeaderboardRank, rank);
+            if (gameOverModal) {
+                gameOverModal.classList.remove('hidden');
+            }
+            announce(isNewBest
+                ? `Game over on level ${level}. New best score: ${formatScore(finalScore)}!`
+                : `Game over on level ${level}. You've run out of lives. Total score: ${formatScore(finalScore)}.`);
+        }, { pause });
         return;
     }
 
@@ -326,15 +401,18 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     // autoSaveProgress() does nothing once levelComplete is true.
     gameState.levelEndSave = levelStart;
 
-    // Toggle UI elements for restart
-    if (restartContainer) {
-        restartContainer.classList.remove('hidden');
-    }
-    if (restartBtn) {
-        restartBtn.classList.remove('hidden');
-    }
-    if (nextLevelBtn) {
-        nextLevelBtn.classList.add('hidden');
-    }
-    announce(`Level failed. You have ${gameState.lives} ${gameState.lives === 1 ? 'life' : 'lives'} remaining.`);
+    const lives = gameState.lives;
+    await showResult(() => {
+        // Toggle UI elements for restart
+        if (restartContainer) {
+            restartContainer.classList.remove('hidden');
+        }
+        if (restartBtn) {
+            restartBtn.classList.remove('hidden');
+        }
+        if (nextLevelBtn) {
+            nextLevelBtn.classList.add('hidden');
+        }
+        announce(`Level failed. You have ${lives} ${lives === 1 ? 'life' : 'lives'} remaining.`);
+    }, { pause });
 }
