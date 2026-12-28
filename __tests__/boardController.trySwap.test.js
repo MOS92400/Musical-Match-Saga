@@ -330,9 +330,45 @@ describe('trySwap', () => {
     await trySwap(sourceCell, targetCell);
     await Promise.resolve();
 
-    expect(levelOutcomesMock.handleLevelWin).toHaveBeenCalled();
+    expect(levelOutcomesMock.handleLevelWin).toHaveBeenCalledWith({ celebrate: true });
     expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
     expect(gameState.isResolving).toBe(false);
+  });
+
+  test('keeps the board locked while the win wave plays before the dialog', async () => {
+    jest.useFakeTimers();
+    try {
+      levelsMock.getLevelConfig.mockReturnValue({
+        objectives: [{ symbol: '🎻', label: 'violin', count: 1 }],
+      });
+      const group = [sourceCell, targetCell, makeCell('🎹')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+      let finishWave;
+      levelOutcomesMock.handleLevelWin.mockImplementation(
+        () => new Promise(resolve => { finishWave = resolve; })
+      );
+
+      const move = trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(
+        SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS
+      );
+
+      expect(levelOutcomesMock.handleLevelWin).toHaveBeenCalledWith({ celebrate: true });
+      expect(gameState.isResolving).toBe(true);
+
+      finishWave();
+      await move;
+      expect(gameState.isResolving).toBe(false);
+      // Let the score count-up and its announcement finish here, so neither
+      // leaks into a later test.
+      await jest.advanceTimersByTimeAsync(1000);
+    } finally {
+      levelOutcomesMock.handleLevelWin.mockReset();
+      jest.useRealTimers();
+    }
   });
 
   test('calls handleLevelLose when moves reach zero without a win', async () => {
@@ -499,6 +535,7 @@ describe('trySwap', () => {
       await jest.advanceTimersByTimeAsync(3000);
 
       expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalledTimes(1);
+      expect(levelOutcomesMock.handleLevelLose.mock.calls[0][3]).toEqual({ pause: true });
       expect(getMessage()).toBeNull();
       expect(announcements.some(text => text.includes('shuffled'))).toBe(false);
     });
@@ -976,21 +1013,16 @@ describe('trySwap', () => {
       expect(gameState.isResolving).toBe(false);
     });
 
-    test('stops before the win dialog with no win or loss afterwards', async () => {
+    test('counts the win as soon as the tiles drop, before the wave', async () => {
+      // There is no wait before the win is recorded any more: the wave
+      // plays after saving, so leaving during it cannot lose the win.
       queueMatch(1);
       const move = trySwap(sourceCell, targetCell);
-      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS + 100);
-      const scoreWhenLeft = gameState.score;
-      const totalScoreWhenLeft = gameState.totalScore;
-      const savesWhenLeft = autoSaveProgress.mock.calls.length;
-      invalidateGameSession();
-      await jest.advanceTimersByTimeAsync(1000);
+      await jest.advanceTimersByTimeAsync(SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
       await move;
 
-      expect(gameState.score).toBe(scoreWhenLeft);
-      expect(gameState.totalScore).toBe(totalScoreWhenLeft);
-      expect(autoSaveProgress).toHaveBeenCalledTimes(savesWhenLeft);
-      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(levelOutcomesMock.handleLevelWin).toHaveBeenCalledTimes(1);
+      expect(levelOutcomesMock.handleLevelWin).toHaveBeenCalledWith({ celebrate: true });
       expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
       expect(gameState.isResolving).toBe(false);
     });

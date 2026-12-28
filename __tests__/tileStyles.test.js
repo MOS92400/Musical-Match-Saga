@@ -96,4 +96,11 @@ describe('tile colour and board separation styles', () => {
     expect(tickRule).not.toBeNull();
     expect(tickRule[1]).toMatch(/(?:^|[;\s])forced-color-adjust:\s*none\b/);
   });
+
+  test('defines the win wave hop, delayed by column and off for reduced motion', () => {
+    expect(css).toMatch(/\.cell\.win-wave\s*\{[^}]*animation:\s*winWaveHop 0\.65s ease-in-out var\(--win-wave-delay, 0ms\) both/);
+    expect(css).toMatch(/@keyframes winWaveHop\s*\{/);
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toMatch(/\.cell\.win-wave\s*\{[^}]*animation:\s*none !important/);
+  });
 });

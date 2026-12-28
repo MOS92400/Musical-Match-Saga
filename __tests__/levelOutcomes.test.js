@@ -62,7 +62,7 @@ jest.mock('../src/saveFailureNotice.js', () => {
   };
 });
 
-import { gameState, resetGameState } from '../src/gameState.js';
+import { gameState, resetGameState, invalidateGameSession } from '../src/gameState.js';
 import { handleLevelWin, handleLevelLose, resetBestScoreAtStart, restoreBestScoreAtStart, resetFinishedGameRecorded } from '../src/levelOutcomes.js';
 import { LEVELS } from '../src/levels.js';
 import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard, getLeaderboard, LEADERBOARD_KEY, getLevelBest, saveLevelBest } from '../src/storage.js';
@@ -1514,6 +1514,223 @@ describe('levelOutcomes', () => {
       handleLevelWin();
 
       expect(getLevelBest(LEVELS.length)).toBe(1250);
+    });
+  });
+
+  describe('win wave and lose pause before the result dialog (#811)', () => {
+    let originalMatchMedia;
+
+    beforeEach(() => {
+      originalMatchMedia = window.matchMedia;
+      jest.useFakeTimers();
+      document.body.innerHTML = `
+        <button id="homeBtn">Home</button>
+        <div id="gameBoard">${'<div class="cell">🎵</div>'.repeat(BOARD_SIZE * BOARD_SIZE)}</div>
+        <div id="nextLevelModal" class="modal hidden">
+          <h2 id="nextLevelTitle"></h2>
+          <p id="levelScore" class="hidden"></p>
+          <p id="levelBest" class="hidden"></p>
+          <p id="newLevelBest" class="hidden"></p>
+          <button id="confirmNextLevelBtn">Next Level</button>
+        </div>
+        <div id="congratsModal" class="modal hidden">
+          <p id="congratsFinalScore"></p>
+          <p id="congratsNewBest" class="hidden"></p>
+          <p id="congratsLeaderboardRank" class="hidden"></p>
+        </div>
+        <div id="restartLevelModal" class="modal hidden">
+          <button id="confirmRestartBtn">Restart</button>
+        </div>
+        <div id="gameOverModal" class="modal hidden">
+          <p id="gameOverFinalScore"></p>
+          <p id="gameOverLevel"></p>
+          <p id="gameOverNewBest" class="hidden"></p>
+          <p id="gameOverLeaderboardRank" class="hidden"></p>
+        </div>
+        <div id="sr-announcer"></div>`;
+    });
+
+    afterEach(() => {
+      jest.clearAllTimers();
+      jest.useRealTimers();
+      if (originalMatchMedia === undefined) {
+        delete window.matchMedia;
+      } else {
+        window.matchMedia = originalMatchMedia;
+      }
+    });
+
+    const isHidden = id => document.getElementById(id).classList.contains('hidden');
+    const cells = () => Array.from(document.querySelectorAll('#gameBoard .cell'));
+
+    test('winning saves first, waves by column, then opens the dialog after about 1.5 seconds', async () => {
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 300, movesLeft: 2, timer: 10 });
+      saveGameProgress(gameState, []);
+
+      const done = handleLevelWin({ celebrate: true });
+
+      // Saved before the wave: closing the page now loses nothing.
+      expect(gameState.levelComplete).toBe(true);
+      expect(loadGameProgress()).toEqual(expect.objectContaining({ level: 2, lives: 3 }));
+      expect(gameState.levelEndSave).toEqual(expect.objectContaining({ level: 2 }));
+      expect(isHidden('nextLevelModal')).toBe(true);
+      expect(document.getElementById('sr-announcer').textContent).toBe('');
+
+      // Every tile hops, delayed by its column, specials included.
+      expect(cells().every(cell => cell.classList.contains('win-wave'))).toBe(true);
+      expect(cells()[0].style.getPropertyValue('--win-wave-delay')).toBe('0ms');
+      expect(cells()[1].style.getPropertyValue('--win-wave-delay')).toBe('120ms');
+      expect(cells()[BOARD_SIZE].style.getPropertyValue('--win-wave-delay')).toBe('0ms');
+      expect(cells()[BOARD_SIZE * BOARD_SIZE - 1].style.getPropertyValue('--win-wave-delay')).toBe('720ms');
+
+      await jest.advanceTimersByTimeAsync(1499);
+      expect(isHidden('nextLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1);
+      await done;
+      expect(isHidden('nextLevelModal')).toBe(false);
+      expect(cells().some(cell => cell.classList.contains('win-wave'))).toBe(false);
+      expect(document.querySelector('.win-celebration')).not.toBeNull();
+    });
+
+    test('the last level waves too, with the game already saved and cleared', async () => {
+      Object.assign(gameState, { level: LEVELS.length, lives: 2, score: 100, totalScore: 300, movesLeft: 0, timer: 0 });
+      saveGameProgress(gameState, []);
+
+      const done = handleLevelWin({ celebrate: true });
+
+      expect(loadGameProgress()).toBeNull();
+      expect(getLeaderboard()).toHaveLength(1);
+      expect(isHidden('congratsModal')).toBe(true);
+      expect(cells().every(cell => cell.classList.contains('win-wave'))).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1500);
+      await done;
+      expect(isHidden('congratsModal')).toBe(false);
+    });
+
+    test('a tap skips the wave, but not in the first 300ms', async () => {
+      const done = handleLevelWin({ celebrate: true });
+
+      await jest.advanceTimersByTimeAsync(299);
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(isHidden('nextLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1);
+      document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await done;
+      expect(isHidden('nextLevelModal')).toBe(false);
+      expect(cells().some(cell => cell.classList.contains('win-wave'))).toBe(false);
+    });
+
+    test('pressing Home during the wave does not skip it', async () => {
+      const done = handleLevelWin({ celebrate: true });
+
+      await jest.advanceTimersByTimeAsync(400);
+      document.getElementById('homeBtn')
+        .dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(isHidden('nextLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1100);
+      await done;
+      expect(isHidden('nextLevelModal')).toBe(false);
+    });
+
+    test('with reduce motion there is no wave, just a still pause of about 0.5 seconds', async () => {
+      window.matchMedia = jest.fn(() => ({ matches: true }));
+
+      const done = handleLevelWin({ celebrate: true });
+
+      expect(cells().some(cell => cell.classList.contains('win-wave'))).toBe(false);
+      expect(loadGameProgress()).toEqual(expect.objectContaining({ level: 2 }));
+      expect(isHidden('nextLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(499);
+      expect(isHidden('nextLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1);
+      await done;
+      expect(isHidden('nextLevelModal')).toBe(false);
+      expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+
+    test('losing saves first, pauses calmly for about 0.8 seconds, then opens the dialog', async () => {
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 300, movesLeft: 0, timer: 0 });
+      const restartModal = document.getElementById('restartLevelModal');
+
+      const done = handleLevelLose(restartModal, null, null, { pause: true });
+
+      expect(gameState.lives).toBe(2);
+      expect(loadGameProgress()).toEqual(expect.objectContaining({ level: 1, lives: 2 }));
+      expect(isHidden('restartLevelModal')).toBe(true);
+      expect(cells().some(cell => cell.classList.contains('win-wave'))).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(799);
+      expect(isHidden('restartLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(1);
+      await done;
+      expect(isHidden('restartLevelModal')).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(50);
+      expect(document.getElementById('sr-announcer').textContent)
+        .toBe('Level failed. You have 2 lives remaining.');
+    });
+
+    test('losing the last life pauses before Game Over, with the game already recorded', async () => {
+      Object.assign(gameState, { level: 1, lives: 1, score: 100, totalScore: 300, movesLeft: 0, timer: 0 });
+      saveGameProgress(gameState, []);
+
+      const done = handleLevelLose(null, null, null, { pause: true });
+
+      expect(loadGameProgress()).toBeNull();
+      expect(getLeaderboard()).toHaveLength(1);
+      expect(isHidden('gameOverModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(800);
+      await done;
+      expect(isHidden('gameOverModal')).toBe(false);
+    });
+
+    test('a key press skips the lose pause after the first 300ms', async () => {
+      const restartModal = document.getElementById('restartLevelModal');
+      const done = handleLevelLose(restartModal, null, null, { pause: true });
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+      await jest.advanceTimersByTimeAsync(0);
+      expect(isHidden('restartLevelModal')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(301);
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }));
+      await done;
+      expect(isHidden('restartLevelModal')).toBe(false);
+    });
+
+    test('leaving during the wave keeps the saved win and opens no dialog over the menu', async () => {
+      const done = handleLevelWin({ celebrate: true });
+      expect(loadGameProgress()).toEqual(expect.objectContaining({ level: 2 }));
+
+      await jest.advanceTimersByTimeAsync(400);
+      invalidateGameSession();
+      await jest.advanceTimersByTimeAsync(1100);
+      await done;
+
+      expect(isHidden('nextLevelModal')).toBe(true);
+      expect(loadGameProgress()).toEqual(expect.objectContaining({ level: 2 }));
+    });
+
+    test('without the celebrate/pause option the dialog opens straight away', async () => {
+      // Continue on an already-won level and End the Level call it this way.
+      await handleLevelWin();
+      expect(isHidden('nextLevelModal')).toBe(false);
+      expect(cells().some(cell => cell.classList.contains('win-wave'))).toBe(false);
+
+      gameState.levelComplete = false;
+      const restartModal = document.getElementById('restartLevelModal');
+      await handleLevelLose(restartModal, null, null);
+      expect(isHidden('restartLevelModal')).toBe(false);
     });
   });
 });

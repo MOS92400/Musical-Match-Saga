@@ -376,6 +376,7 @@ describe('script.js entry point', () => {
   });
 
   test('Home asks first while a game is showing, and Cancel backs out', () => {
+    gameState.levelComplete = false;
     byId('game-board-container').classList.remove('hidden');
     byId('homeBtn').click();
 
@@ -391,6 +392,7 @@ describe('script.js entry point', () => {
   });
 
   test('confirming the Home modal goes home', () => {
+    gameState.levelComplete = false;
     byId('game-board-container').classList.remove('hidden');
     byId('homeBtn').click();
     byId('confirmHomeBtn').click();
@@ -402,6 +404,7 @@ describe('script.js entry point', () => {
   });
 
   test('Home dialog does not promise a save when storage is blocked', () => {
+    gameState.levelComplete = false;
     canSave.mockReturnValue(false);
     byId('game-board-container').classList.remove('hidden');
     byId('homeBtn').click();
@@ -416,6 +419,7 @@ describe('script.js entry point', () => {
   });
 
   test('Home dialog says progress will be saved when going home', () => {
+    gameState.levelComplete = false;
     canSave.mockReturnValue(true);
     byId('game-board-container').classList.remove('hidden');
     byId('homeBtn').click();
@@ -430,6 +434,7 @@ describe('script.js entry point', () => {
   });
 
   test('Home dialog text resets after reopening when storage works again', () => {
+    gameState.levelComplete = false;
     byId('game-board-container').classList.remove('hidden');
 
     canSave.mockReturnValue(false);
@@ -872,8 +877,19 @@ describe('script.js entry point', () => {
 
       await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
       expect(openModals()).toEqual([]);
+      // The win is already saved while the wave plays, and Home during the
+      // wave opens nothing over the result dialog.
+      expect(loadGameProgress()).toEqual(
+        expect.objectContaining({ level: 2, lives: 3, totalScore: 190 })
+      );
+      byId('homeBtn').dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      byId('homeBtn').click();
+      expect(openModals()).toEqual([]);
+      expect(gc.goHome).not.toHaveBeenCalled();
 
-      await jest.advanceTimersByTimeAsync(250);
+      await jest.advanceTimersByTimeAsync(1499);
+      expect(openModals()).toEqual([]);
+      await jest.advanceTimersByTimeAsync(1);
       await move;
 
       expect(gameState.isResolving).toBe(false);
@@ -942,8 +958,18 @@ describe('script.js entry point', () => {
       expect(gameState.homePending).toBe(true);
 
       await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      // The loss is already saved during the calm pause, and Home during
+      // the pause opens nothing over the result dialog.
+      expect(openModals()).toEqual([]);
+      expect(gameState.lives).toBe(2);
+      byId('homeBtn').click();
+      expect(openModals()).toEqual([]);
+      expect(gc.goHome).not.toHaveBeenCalled();
+
+      await jest.advanceTimersByTimeAsync(799);
+      expect(openModals()).toEqual([]);
+      await jest.advanceTimersByTimeAsync(1);
       await move;
-      await jest.advanceTimersByTimeAsync(1000);
 
       expect(gameState.isResolving).toBe(false);
       expect(gameState.homePending).toBe(false);
