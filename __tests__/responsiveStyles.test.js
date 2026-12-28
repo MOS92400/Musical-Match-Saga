@@ -151,4 +151,15 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(livesRule).toMatch(/flex-shrink:\s*0;/);
     expect(gameCss.match(/^#livesDisplay\s*\{/gm)).toHaveLength(1);
   });
+
+  test('home page on mobile: scrolls as one page without container height clipping', () => {
+    const mobileBlock = blockFrom(homeCss, '@media (max-width: 600px)');
+    const containerRule = ruleFrom(mobileBlock, '.container');
+    const homeContainerRule = ruleFrom(mobileBlock, '.home-active.container');
+
+    expect(containerRule).not.toMatch(/height:\s*100dvh;/);
+    expect(containerRule).not.toMatch(/overflow:\s*hidden;/);
+    expect(homeContainerRule).toMatch(/max-height:\s*none;/);
+    expect(homeContainerRule).toMatch(/overflow:\s*visible;/);
+  });
 });

@@ -30,15 +30,16 @@
   margin: 0 auto;
   width: 100%;
   max-width: 420px;
-  max-height: 100vh;
-  overflow-y: auto;
+  height: auto;
+  min-height: auto;
+  max-height: none;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: flex-start;
   padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 24px) 16px;
   box-sizing: border-box;
-  overflow-y: auto;
+  overflow-y: visible;
   scroll-behavior: auto;
 }
  
@@ -382,17 +383,19 @@ h1 {
  
 @media (max-width: 600px) {
   .container {
-    min-height: 100dvh;
-    height: 100dvh;
     border-radius: 0;
     box-shadow: none;
     margin: 0;
     max-width: 100vw;
-    overflow: hidden;
   }
  
   .home-active.container {
     max-width: 100vw;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+    flex: 1 0 auto;
     justify-content: flex-start;
   }
  
