@@ -251,6 +251,27 @@ body:has(.container.game-active) .site-footer {
   animation: tileClear var(--match-clear-duration) ease-in forwards;
 }
 
+/* Winning a level: each column hops in turn, like piano keys, before the
+   result dialog opens. The delay is set per cell from its column. */
+.cell.win-wave {
+  z-index: 1;
+  will-change: transform;
+  animation: winWaveHop 0.65s ease-in-out var(--win-wave-delay, 0ms) both;
+}
+
+@keyframes winWaveHop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-14%) scale(1.06);
+  }
+  65% {
+    transform: translateY(3%) scale(0.99);
+  }
+}
+
 .cell.dropping {
   z-index: 1;
   will-change: transform;
@@ -562,6 +583,11 @@ body:has(.container.game-active) .site-footer {
     animation: none !important;
     transform: none;
     opacity: 1;
+  }
+
+  .cell.win-wave {
+    animation: none !important;
+    transform: none !important;
   }
 
   .cell.dropping,

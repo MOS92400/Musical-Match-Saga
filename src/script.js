@@ -127,6 +127,10 @@ function bindEvents() {
     dom.homeBtn.addEventListener('click', () => {
       // Only show confirm modal if in game (board is visible)
       if (!dom.gameBoardContainer.classList.contains('hidden')) {
+        // The level has ended and its result dialog is on its way (win wave
+        // or lose pause) or already open: it has its own way home, and the
+        // result is already saved, so Home opens nothing over it.
+        if (gameState.levelComplete) { return; }
         if (gameState.isResolving) {
           gameState.homePending = true;
           return;

@@ -93,3 +93,13 @@ export const SHUFFLE_MESSAGE_DURATION_MS = 1500;
 export const LEVEL_TILE_DROP_DURATION_MS = 260;
 export const LEVEL_TILE_ROW_DELAY_MS = 40;
 export const COMBO_WORD_DURATION_MS = 1000;
+// How long the board stays in view before a result dialog opens: a wave
+// across the columns on a win, a calm pause on a loss, and a shorter still
+// pause instead of the wave with reduce motion. A tap, click or key press
+// skips the wait, but not in the first moments, so the winning tap cannot
+// skip it by accident.
+export const WIN_WAVE_DURATION_MS = 1500;
+export const WIN_WAVE_COLUMN_DELAY_MS = 120;
+export const LEVEL_LOSE_PAUSE_MS = 800;
+export const REDUCED_MOTION_RESULT_PAUSE_MS = 500;
+export const RESULT_SKIP_GRACE_MS = 300;

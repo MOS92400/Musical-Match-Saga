@@ -630,7 +630,7 @@ describe('gameController flow', () => {
       expect(dom.otherTabUseThisBtn.textContent).toBe('Keep this game');
     }
 
-    function expectTimeout(secondsLeft, livesBeforeTimeout) {
+    async function expectTimeout(secondsLeft, livesBeforeTimeout) {
       expect(gameState.timer).toBe(secondsLeft);
       jest.advanceTimersByTime((secondsLeft - 1) * 1000);
       expect(gameState.timer).toBe(1);
@@ -640,17 +640,23 @@ describe('gameController flow', () => {
       jest.advanceTimersByTime(1000);
       expect(gameState.timer).toBe(0);
       expect(gameState.lives).toBe(livesBeforeTimeout - 1);
+      // The loss is saved at once; the board stays in view for the calm
+      // pause before Level Failed opens.
+      expect(dom.restartLevelModal.classList.contains('hidden')).toBe(true);
+      await jest.advanceTimersByTimeAsync(799);
+      expect(dom.restartLevelModal.classList.contains('hidden')).toBe(true);
+      await jest.advanceTimersByTimeAsync(1);
       expect(dom.restartLevelModal.classList.contains('hidden')).toBe(false);
     }
 
-    test('loses a life and opens Level Failed when a new level runs out of time', () => {
+    test('loses a life and opens Level Failed when a new level runs out of time', async () => {
       startLevel(1);
-      expectTimeout(mockLevels[0].timer, INITIAL_LIVES);
+      await expectTimeout(mockLevels[0].timer, INITIAL_LIVES);
     });
 
-    test('loses a life and opens Level Failed when a continued game runs out of time', () => {
+    test('loses a life and opens Level Failed when a continued game runs out of time', async () => {
       const savedProgress = continueFromSave();
-      expectTimeout(savedProgress.timer, savedProgress.lives);
+      await expectTimeout(savedProgress.timer, savedProgress.lives);
     });
 
     test('resuming 75 Extra seconds on Normal rounds down and announces both warnings', () => {
@@ -693,7 +699,7 @@ describe('gameController flow', () => {
       expect(dom.restartLevelModal.classList.contains('hidden')).toBe(false);
     });
 
-    test('loses a life and opens Level Failed when time runs out after Keep this game', () => {
+    test('loses a life and opens Level Failed when time runs out after Keep this game', async () => {
       startGame();
       jest.advanceTimersByTime(1000);
       const secondsLeft = mockLevels[0].timer - 1;
@@ -707,7 +713,7 @@ describe('gameController flow', () => {
 
       useThisTab();
       expect(dom.otherTabModal.classList.contains('hidden')).toBe(true);
-      expectTimeout(secondsLeft, INITIAL_LIVES);
+      await expectTimeout(secondsLeft, INITIAL_LIVES);
     });
 
     test.each([

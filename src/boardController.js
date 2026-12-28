@@ -214,10 +214,11 @@ export async function trySwap(sourceCell, targetCell) {
       if (!wasZen) { autoSaveProgress(); }
 
       if (!wasZen && checkWinCondition(config)) {
-        await wait(250); // Animation delay for match clear
-        if (gameState.levelComplete || isStaleSwap(session)) { return; }
         const { handleLevelWin } = await import('./levelOutcomes.js');
-        if (!gameState.levelComplete && !isStaleSwap(session)) { handleLevelWin(); }
+        if (gameState.levelComplete || isStaleSwap(session)) { return; }
+        // Awaited, so isResolving keeps the board locked (and Home stays
+        // pending) while the win wave plays before the dialog.
+        await handleLevelWin({ celebrate: true });
         return;
       }
     }
@@ -235,7 +236,9 @@ export async function trySwap(sourceCell, targetCell) {
       const { handleLevelLose } = await import('./levelOutcomes.js');
       if (gameState.levelComplete || isStaleSwap(session)) { return; }
 
-      handleLevelLose(restartLevelModal, confirmRestartBtn, confirmNextLevelBtn);
+      // Awaited for the same reason: the board stays locked through the
+      // calm pause before the dialog, out of moves or out of time alike.
+      await handleLevelLose(restartLevelModal, confirmRestartBtn, confirmNextLevelBtn, { pause: true });
       return;
     }
 
