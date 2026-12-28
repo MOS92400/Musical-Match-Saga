@@ -9,6 +9,7 @@ export const gameState = {
   movesLeft: 0,
   score: 0,
   totalScore: 0,
+  lastZenMilestone: 0,
   isResolving: false,
   zenEndPending: false,
   homePending: false,
@@ -65,6 +66,7 @@ export function resetZenState() {
   gameState.movesLeft = Infinity;
   gameState.score = 0;
   gameState.totalScore = 0;
+  gameState.lastZenMilestone = 0;
   gameState.matchCount = 0;
   gameState.longestCombo = 0;
   gameState.objectivesLeft = {};

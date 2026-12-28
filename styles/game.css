@@ -732,6 +732,45 @@ body:has(.container.game-active) .site-footer {
   width: 100%;
   max-width: var(--board-max-width);
   margin: 0 auto;
+  position: relative;
+}
+
+/* Zen milestone: a small pill just under the bar's contents, so it is clear
+   of the board in portrait and in the side bar in landscape. */
+.zen-milestone {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px 14px;
+  border: 1px solid #c5b7f4;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-primary-dark);
+  /* The limit keeps it on one line on small phones with large text. */
+  font-size: min(0.9rem, 5vw);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(88, 73, 199, 0.12);
+  pointer-events: none;
+  animation: zenMilestone 2s ease-out forwards;
+}
+
+@keyframes zenMilestone {
+  0%   { opacity: 0; }
+  12%  { opacity: 1; }
+  88%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zen-milestone {
+    animation: none;
+  }
 }
 
 .top-bar-custom {

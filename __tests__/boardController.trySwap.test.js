@@ -36,6 +36,7 @@ jest.mock('../src/boardEventHandlers.js', () => ({
 
 jest.mock('../src/gameController.js', () => ({
   autoSaveProgress: jest.fn(),
+  endZenSession: jest.fn(),
 }));
 
 jest.mock('../src/levelOutcomes.js', () => ({
@@ -66,12 +67,12 @@ import { wireUpCellEvents } from '../src/events.js';
 import * as levelOutcomesMock from '../src/levelOutcomes.js';
 import { autoSaveProgress } from '../src/gameController.js';
 import { trySwap, setBoardControllerDeps } from '../src/boardController.js';
-import { gameState, invalidateGameSession, setSelectedCell } from '../src/gameState.js';
+import { gameState, invalidateGameSession, resetZenState, setSelectedCell } from '../src/gameState.js';
 import { startTimer, stopTimer } from '../src/timer.js';
 import { saveGameProgress, STORAGE_KEY, ACHIEVEMENTS_STORAGE_KEY, getUnlockedAchievements } from '../src/storage.js';
 import { resetAchievementsProgress } from '../src/achievements.js';
 import { keepGoingModal, keepGoingKeepBtn, keepGoingDescription, srAnnouncer } from '../src/domElements.js';
-import { BOARD_SIZE, SWAP_DURATION_MS, MATCH_CLEAR_DURATION_MS, TILE_DROP_DURATION_MS, SHUFFLE_MESSAGE_DURATION_MS } from '../src/constants.js';
+import { BOARD_SIZE, SWAP_DURATION_MS, MATCH_CLEAR_DURATION_MS, TILE_DROP_DURATION_MS, SHUFFLE_MESSAGE_DURATION_MS, ZEN_MILESTONE_DURATION_MS } from '../src/constants.js';
 
 const LEVEL_CONFIG = {
   objectives: [{ symbol: '🎻', label: 'violin', count: 5 }],
@@ -682,6 +683,122 @@ describe('trySwap', () => {
       expect(gameState.matchCount).toBe(0);
       expect(autoSaveProgress).not.toHaveBeenCalled();
       expect(levelOutcomesMock.handleLevelLose).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('Zen score milestones (#628)', () => {
+    const MOVE_DURATION_MS = SWAP_DURATION_MS + MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS;
+    let topBar, announcements, observer;
+    const getPills = () => [...topBar.querySelectorAll('.zen-milestone')].map(pill => pill.textContent);
+
+    beforeEach(() => {
+      jest.useFakeTimers();
+      topBar = document.createElement('div');
+      topBar.className = 'top-bar-inner';
+      document.body.appendChild(topBar);
+      resetZenState();
+      gameState.timerActive = true;
+      srAnnouncer.textContent = '';
+      announcements = [];
+      observer = new MutationObserver(() => {
+        if (srAnnouncer.textContent.includes('Score: ')) { announcements.push(srAnnouncer.textContent); }
+      });
+      observer.observe(srAnnouncer, { childList: true });
+    });
+
+    afterEach(() => {
+      observer.disconnect();
+      topBar.remove();
+      jest.useRealTimers();
+    });
+
+    // One match of three violins is worth 10 points.
+    async function playMatchFrom(score) {
+      gameState.score = score;
+      const group = [sourceCell, targetCell, makeCell('🎻')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+      trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(MOVE_DURATION_MS);
+    }
+
+    test('passing 1,000 shows one message for a moment and announces it once with the score', async () => {
+      await playMatchFrom(990);
+      expect(getPills()).toEqual(['1,000 points, lovely playing']);
+      expect(topBar.querySelector('.zen-milestone').getAttribute('aria-hidden')).toBe('true');
+
+      await jest.advanceTimersByTimeAsync(ZEN_MILESTONE_DURATION_MS - 1);
+      expect(getPills()).toHaveLength(1);
+      await jest.advanceTimersByTimeAsync(1);
+      expect(getPills()).toEqual([]);
+      expect(announcements).toEqual(['Score: 1,000. 1,000 points, lovely playing.']);
+    });
+
+    test('waits for a chain reaction to finish', async () => {
+      gameState.score = 990;
+      const group = [sourceCell, targetCell, makeCell('🎻')];
+      boardMock.findMatches
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([group])
+        .mockReturnValueOnce([]);
+      trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(MOVE_DURATION_MS);
+      expect(getPills()).toEqual([]);
+
+      await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);
+      expect(getPills()).toEqual(['1,000 points, lovely playing']);
+    });
+
+    test.each([
+      [2490, '2,500 points, nice and steady'],
+      [4990, "5,000 points, you're in the flow"],
+      [9990, '10,000 points, wonderful playing'],
+      [19990, '20,000 points, keep going gently'],
+      [129990, '130,000 points, keep going gently'],
+    ])('passing several milestones at once from %i shows only the highest', async (score, message) => {
+      await playMatchFrom(score);
+      expect(getPills()).toEqual([message]);
+    });
+
+    test('shows each milestone once in a session, and again in a new one', async () => {
+      await playMatchFrom(990);
+      await jest.advanceTimersByTimeAsync(ZEN_MILESTONE_DURATION_MS);
+      await playMatchFrom(1000);
+      expect(getPills()).toEqual([]);
+
+      resetZenState();
+      gameState.timerActive = true;
+      await playMatchFrom(990);
+      expect(getPills()).toEqual(['1,000 points, lovely playing']);
+    });
+
+    test('joins the shuffle announcement when the same move shuffled the board', async () => {
+      boardMock.hasPossibleMoves.mockReturnValue(false);
+      await playMatchFrom(990);
+      await jest.advanceTimersByTimeAsync(100);
+
+      expect(announcements).toEqual([
+        'No moves left. The board has been shuffled. Score: 1,000. 1,000 points, lovely playing.'
+      ]);
+    });
+
+    test('a session the player just ended shows no milestone', async () => {
+      gameState.zenEndPending = true;
+      await playMatchFrom(990);
+      expect(getPills()).toEqual([]);
+    });
+
+    test('normal levels show no milestones', async () => {
+      gameState.mode = 'levels';
+      gameState.movesLeft = 5;
+      await playMatchFrom(990);
+      await jest.advanceTimersByTimeAsync(100);
+
+      expect(getPills()).toEqual([]);
+      expect(announcements.join()).not.toContain('points');
     });
   });
 
