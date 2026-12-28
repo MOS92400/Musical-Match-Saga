@@ -33,6 +33,7 @@ import {
   SPECIAL_BOMB_FX_DURATION_MS,
   SPECIAL_SPAWN_DURATION_MS,
   SHUFFLE_MESSAGE_DURATION_MS,
+  COMBO_WORD_DURATION_MS,
   KEEP_GOING_MOVES
 } from './constants.js';
 import { wireUpCellEvents } from './events.js';
@@ -647,6 +648,7 @@ async function resolveAllMatchesAndDrop(swapContext, session) {
     if (comboBonus > 0) {
       scoreGained += comboBonus;
       showScorePopup(comboBonus, clearedCellsList.length ? clearedCellsList : Array.from(cellsToClear), 'combo', comboLevel);
+      showComboWord(comboLevel);
     }
 
     const announcementParts = [];
@@ -872,6 +874,24 @@ function showScorePopup(points, cells, type = 'score', comboLevel = 1) {
 }
 
 
+const COMBO_WORDS = { 2: 'Great!', 3: 'Brilliant!' };
+
+/**
+ * Shows a word of praise in the middle of the board. Screen readers get the
+ * "Combo times N!" announcement instead.
+ * @param {number} comboLevel 2 or more
+ */
+function showComboWord(comboLevel) {
+  document.querySelector('.combo-word')?.remove();
+  const word = document.createElement('div');
+  word.className = 'combo-word';
+  word.setAttribute('aria-hidden', 'true');
+  word.textContent = COMBO_WORDS[comboLevel] || 'Encore!';
+  gameBoard.appendChild(word);
+  window.setTimeout(() => word.remove(), COMBO_WORD_DURATION_MS);
+}
+
+
 /**
  * Tells the player that the board was shuffled because no moves were left.
  * The message sits over the board, lets taps through and removes itself.
@@ -929,5 +949,6 @@ export {
   updateScoreAndObjectives,
   checkWinCondition,
   showScorePopup,
+  showComboWord,
   showKeepGoingModal
 };

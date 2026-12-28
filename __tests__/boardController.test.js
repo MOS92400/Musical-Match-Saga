@@ -5,7 +5,8 @@ import {
     getComboBonus,
     updateScoreAndObjectives,
     checkWinCondition,
-    showScorePopup
+    showScorePopup,
+    showComboWord
 } from '../src/boardController.js';
 import { gameState } from '../src/gameState.js';
 import * as board from '../src/board.js';
@@ -14,7 +15,8 @@ import {
     BOARD_SIZE,
     SWAP_DURATION_MS,
     MATCH_CLEAR_DURATION_MS,
-    TILE_DROP_DURATION_MS
+    TILE_DROP_DURATION_MS,
+    COMBO_WORD_DURATION_MS
 } from '../src/constants.js';
 
 describe('boardController', () => {
@@ -190,6 +192,48 @@ describe('showScorePopup', () => {
     });
 });
 
+describe('showComboWord', () => {
+    let gameBoard;
+
+    beforeEach(() => {
+        jest.useFakeTimers();
+        gameBoard = document.createElement('div');
+        document.body.appendChild(gameBoard);
+        setBoardControllerDeps({ gameBoard });
+    });
+
+    afterEach(() => {
+        jest.runOnlyPendingTimers();
+        jest.useRealTimers();
+        gameBoard.remove();
+    });
+
+    test.each([
+        [2, 'Great!'],
+        [3, 'Brilliant!'],
+        [4, 'Encore!'],
+        [6, 'Encore!']
+    ])('combo x%i shows %s, hidden from screen readers', (level, expected) => {
+        showComboWord(level);
+        const word = gameBoard.querySelector('.combo-word');
+        expect(word.textContent).toBe(expected);
+        expect(word.getAttribute('aria-hidden')).toBe('true');
+    });
+
+    test('replaces the word that is still showing and removes itself', () => {
+        showComboWord(2);
+        jest.advanceTimersByTime(COMBO_WORD_DURATION_MS / 2);
+        showComboWord(3);
+        jest.advanceTimersByTime(COMBO_WORD_DURATION_MS / 2);
+        const words = gameBoard.querySelectorAll('.combo-word');
+        expect(words).toHaveLength(1);
+        expect(words[0].textContent).toBe('Brilliant!');
+
+        jest.advanceTimersByTime(COMBO_WORD_DURATION_MS / 2);
+        expect(gameBoard.querySelector('.combo-word')).toBeNull();
+    });
+});
+
 describe('match clear, drop, and chain animations', () => {
     let gameBoard;
     let originalMatchMedia;
@@ -322,6 +366,7 @@ describe('match clear, drop, and chain animations', () => {
         expect(cellAt(3, 1).classList.contains('matched')).toBe(true);
         expect(cellAt(4, 1).classList.contains('matched')).toBe(true);
         expect(gameState.isResolving).toBe(true);
+        expect(gameBoard.querySelector('.combo-word').textContent).toBe('Great!');
 
         // Finish wave 2 clear + drop
         await jest.advanceTimersByTimeAsync(MATCH_CLEAR_DURATION_MS + TILE_DROP_DURATION_MS);

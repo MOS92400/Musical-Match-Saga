@@ -623,6 +623,48 @@ body:has(.container.game-active) .site-footer {
 }
 
 /* =========================
+   COMBO WORD
+   ========================= */
+
+.combo-word {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  padding: 0.25em 0.65em;
+  border: 2px solid var(--color-primary-dark);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-primary-dark);
+  font-size: clamp(1.25rem, 9cqmin, 2.25rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(45, 27, 105, 0.28);
+  pointer-events: none;
+  z-index: 6;
+  animation: comboWordPop 1s ease-out forwards;
+}
+
+@keyframes comboWordPop {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
+  18%  { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  30%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  72%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .combo-word {
+    animation: none;
+  }
+}
+
+/* =========================
    SHUFFLE MESSAGE
    ========================= */
 

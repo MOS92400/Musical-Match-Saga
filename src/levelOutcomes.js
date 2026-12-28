@@ -180,6 +180,7 @@ export function handleLevelWin() {
     // Zen sessions have no levels to win and never touch Best Score.
     if (gameState.mode === 'zen') { return; }
     clearSelectedCell(gameBoard);
+    document.querySelector('.combo-word')?.remove();
     gameState.levelComplete = true;
     gameState.timerActive = false;
     stopTimer(gameState);
@@ -259,6 +260,7 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     // Zen sessions never end on their own and never cost a life.
     if (gameState.mode === 'zen') { return; }
     clearSelectedCell(gameBoard);
+    document.querySelector('.combo-word')?.remove();
     gameState.levelComplete = true;
     gameState.timerActive = false;
     stopTimer(gameState);

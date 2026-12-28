@@ -203,6 +203,13 @@ describe('UI functions', () => {
     expect(css).toMatch(/#livesDisplay\.lives-lost span\s*\{[^}]*animation:\s*livesHeartShake 500ms/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*#livesDisplay\.lives-lost,\s*#livesDisplay\.lives-lost span\s*\{[^}]*animation:\s*none !important/);
   });
+
+  test('styles/game.css styles .combo-word non-blocking and disables animation under reduced motion', () => {
+    const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles', 'game.css'), 'utf8');
+    expect(css).toMatch(/\.combo-word\s*\{[^}]*pointer-events:\s*none/);
+    expect(css).toMatch(/\.combo-word\s*\{[^}]*animation:\s*comboWordPop 1s/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.combo-word\s*\{\s*animation:\s*none;/);
+  });
   
   test('updateMovesDisplay updates the moves display element correctly', () => {
     const movesDisplay = document.createElement('div');

@@ -1436,6 +1436,21 @@ describe('levelOutcomes', () => {
       expect(selectedTile.hasAttribute('aria-pressed')).toBe(false);
       expect(staleTile.hasAttribute('aria-pressed')).toBe(false);
     });
+
+    test('removes any combo word on the board when winning or losing a level', () => {
+      const board = document.createElement('div');
+      board.id = 'gameBoard';
+      board.innerHTML = '<div class="combo-word" aria-hidden="true">Great!</div>';
+      document.body.appendChild(board);
+
+      handleLevelWin();
+      expect(board.querySelector('.combo-word')).toBeNull();
+
+      gameState.levelComplete = false;
+      board.innerHTML = '<div class="combo-word" aria-hidden="true">Encore!</div>';
+      handleLevelLose(null, null, null);
+      expect(board.querySelector('.combo-word')).toBeNull();
+    });
   });
 
   describe('level best score', () => {
