@@ -395,7 +395,7 @@ h1 {
     min-height: auto;
     max-height: none;
     overflow: visible;
-    flex: 1 0 auto;
+    flex: 0 0 auto;
     justify-content: flex-start;
   }
  
@@ -901,6 +901,22 @@ body:has(.home-active.container:not(.game-active)) {
 
 .home-active.container:not(.game-active) .timer-setting {
   margin: 0;
+}
+
+/* Phones (#804): the home column no longer stretches to fill the height
+   (flex: 0 0 auto above), so share any spare height above the title and
+   below the footer instead of collecting it between Level timer and the
+   footer links. This block sits after the margin: 0 auto rule above so
+   the auto top margin wins; on short phones the auto margins collapse
+   to 0 and the page scrolls as one page. */
+@media (max-width: 600px) {
+  .home-active.container:not(.game-active) {
+    margin-top: auto;
+  }
+
+  body:has(.home-active.container:not(.game-active)) .site-footer {
+    margin-bottom: auto;
+  }
 }
 
 /* Windows high-contrast mode (forced-colors) removes the Play and */
