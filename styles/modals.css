@@ -219,13 +219,40 @@
 
 .achievement-badge {
   display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  margin: 0 0 8px;
+  border: 2px solid #c9c9d9;
+  border-radius: 8px;
+}
+
+/* Badge icon in a circle with a visible edge in both states. */
+.achievement-icon {
+  flex: 0 0 auto;
+  width: 2.5rem;
+  height: 2.5rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid #8a8aa3;
+  border-radius: 50%;
+  background: #ffffff;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.achievement-details {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Name and Locked/Unlocked share a line; the status wraps under the
+   name when the text is large. */
+.achievement-header {
+  display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  padding: 10px 12px;
-  margin: 0 0 8px;
-  border: 1px solid #c9c9d9;
-  border-radius: 8px;
 }
 
 .achievement-badge .achievement-name {
@@ -233,8 +260,7 @@
 }
 
 .achievement-badge .achievement-description {
-  margin: 0;
-  flex-basis: 100%;
+  margin: 2px 0 0;
 }
 
 .achievement-badge .achievement-status {
@@ -242,8 +268,29 @@
   font-size: 0.85rem;
 }
 
+.achievement-tick {
+  margin-right: 0.25em;
+}
+
+/* Unlocked: filled circle and a stronger row border. The tick and the
+   Unlocked word mean it is never colour alone. */
+.achievement-unlocked {
+  border-color: var(--color-primary-dark);
+}
+
+.achievement-unlocked .achievement-icon {
+  background: #e6e0ff;
+  border-color: var(--color-primary-dark);
+}
+
 .achievement-unlocked .achievement-status {
   color: #1e7d32;
+}
+
+/* Locked: only the icon is faded. Name and description keep the
+   readable #4b4b63 from #687 (opacity on text broke 4.5:1). */
+.achievement-locked .achievement-icon {
+  opacity: 0.45;
 }
 
 .achievement-locked,
@@ -837,6 +884,16 @@
     background: Canvas;
     color: CanvasText;
     border: 2px solid CanvasText;
+  }
+
+  /* Achievement rows and badge circles keep a visible edge. */
+  .achievement-badge,
+  .achievement-icon {
+    border-color: CanvasText;
+  }
+
+  .achievement-unlocked .achievement-icon {
+    background: Canvas;
   }
 
   .tutorial-highlight,
