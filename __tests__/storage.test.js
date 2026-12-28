@@ -25,7 +25,10 @@ import {
   LEADERBOARD_LIMIT,
   getLevelBest,
   saveLevelBest,
-  LEVEL_BESTS_KEY
+  LEVEL_BESTS_KEY,
+  getZenBestScore,
+  saveZenBestScore,
+  ZEN_BEST_KEY
 } from '../src/storage.js';
 
 describe('storage.js', () => {
@@ -877,6 +880,52 @@ describe('storage.js', () => {
         expect(getLeaderboard()).toEqual([]);
       } finally {
         spy.mockRestore();
+      }
+    });
+  });
+
+  describe('zen best score', () => {
+    test('starts at 0, saves only higher whole-number scores, and leaves Best Score untouched', () => {
+      expect(ZEN_BEST_KEY).toBe('musicalMatchSaga.zenBest');
+      expect(getZenBestScore()).toBe(0);
+      saveHighScore(250);
+
+      expect(saveZenBestScore(0)).toEqual({ isNewBest: false, saved: true });
+      expect(localStorage.getItem(ZEN_BEST_KEY)).toBeNull();
+      expect(saveZenBestScore(1000)).toEqual({ isNewBest: true, saved: true });
+      expect(getZenBestScore()).toBe(1000);
+      expect(saveZenBestScore(500)).toEqual({ isNewBest: false, saved: true });
+      expect(saveZenBestScore(1000)).toEqual({ isNewBest: false, saved: true });
+      expect(saveZenBestScore(1200.5)).toEqual({ isNewBest: false, saved: true });
+      expect(getZenBestScore()).toBe(1000);
+      expect(getHighScore()).toBe(250);
+    });
+
+    test.each(['null', '"abc"', '-1', '12.5', '[]', '{}', 'invalid json', '1e999'])(
+      'reads damaged stored value %s as 0', (stored) => {
+        localStorage.setItem(ZEN_BEST_KEY, stored);
+        expect(getZenBestScore()).toBe(0);
+        expect(saveZenBestScore(50)).toEqual({ isNewBest: true, saved: true });
+        expect(getZenBestScore()).toBe(50);
+      }
+    );
+
+    test('handles blocked storage without throwing', () => {
+      const setSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      try {
+        expect(saveZenBestScore(100)).toEqual({ isNewBest: true, saved: false });
+      } finally {
+        setSpy.mockRestore();
+      }
+      const getSpy = jest.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      try {
+        expect(getZenBestScore()).toBe(0);
+      } finally {
+        getSpy.mockRestore();
       }
     });
   });

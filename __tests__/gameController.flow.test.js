@@ -33,6 +33,8 @@ jest.mock('../src/storage.js', () => ({
   saveTimerMode: jest.fn(() => true),
   getLeaderboard: jest.fn(() => []),
   addLeaderboardEntry: jest.fn(() => ({ rank: 1, saved: true })),
+  getZenBestScore: jest.fn(() => 0),
+  saveZenBestScore: jest.fn(() => ({ isNewBest: false, saved: true })),
   saveLevelBest: jest.fn((_level, score) => ({ best: score, isNewBest: false, saved: true })),
   getUnlockedAchievements: jest.fn(() => []),
   saveUnlockedAchievements: jest.fn(() => true),
@@ -205,6 +207,8 @@ describe('gameController flow', () => {
     dom.endZenSessionBtn.classList.add('hidden');
     dom.zenSummaryModal = el(true);
     dom.zenSummaryScore = el();
+    dom.zenSummaryBest = el();
+    dom.zenSummaryNewBest = el(true);
     dom.zenSummaryMatches = el();
     dom.zenSummaryLongestCombo = el();
     dom.zenSummaryContinueBtn = document.createElement('button');
@@ -260,6 +264,8 @@ describe('gameController flow', () => {
     storageMock.saveLevelStart.mockReturnValue(true);
     storageMock.canSave.mockReturnValue(true);
     storageMock.saveGameProgress.mockReturnValue(true);
+    storageMock.getZenBestScore.mockReturnValue(0);
+    storageMock.saveZenBestScore.mockReturnValue({ isNewBest: false, saved: true });
     resetSaveFailureNotice();
   });
 
@@ -1869,6 +1875,67 @@ describe('gameController flow', () => {
       expect(gameState.matchCount).toBe(0);
       expect(timerMock.startTimer).not.toHaveBeenCalled();
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
+    });
+
+    test('endZenSession shows and announces Zen best, marking only a new best', () => {
+      jest.useFakeTimers();
+      try {
+        startZenMode();
+        gameState.score = 1240;
+        storageMock.saveZenBestScore.mockReturnValueOnce({ isNewBest: true, saved: true });
+        storageMock.getZenBestScore.mockReturnValueOnce(1240);
+
+        endZenSession();
+        jest.runAllTimers();
+
+        expect(storageMock.saveZenBestScore).toHaveBeenCalledWith(1240);
+        expect(dom.zenSummaryBest.textContent).toBe('Zen best: 1,240');
+        expect(dom.zenSummaryNewBest.classList.contains('hidden')).toBe(false);
+        expect(dom.srAnnouncer.textContent).toContain('New Zen best: 1,240!');
+        expect(storageMock.saveHighScore).not.toHaveBeenCalled();
+        expect(storageMock.addLeaderboardEntry).not.toHaveBeenCalled();
+
+        gameState.score = 0;
+        storageMock.saveZenBestScore.mockReturnValueOnce({ isNewBest: false, saved: true });
+        storageMock.getZenBestScore.mockReturnValueOnce(1240);
+
+        endZenSession();
+        jest.runAllTimers();
+
+        expect(dom.zenSummaryBest.textContent).toBe('Zen best: 1,240');
+        expect(dom.zenSummaryNewBest.classList.contains('hidden')).toBe(true);
+        expect(dom.srAnnouncer.textContent).toContain('Zen best 1,240.');
+        expect(dom.srAnnouncer.textContent).not.toContain('New Zen best');
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    test('endZenSession hides New Zen best and reports failure when saving fails', () => {
+      startZenMode();
+      gameState.score = 500;
+      storageMock.saveZenBestScore.mockReturnValueOnce({ isNewBest: true, saved: false });
+      storageMock.getZenBestScore.mockReturnValueOnce(0);
+
+      endZenSession();
+
+      expect(dom.zenSummaryBest.textContent).toBe('Zen best: 0');
+      expect(dom.zenSummaryNewBest.classList.contains('hidden')).toBe(true);
+      expect(dom.saveFailedNotice.classList.contains('hidden')).toBe(false);
+    });
+
+    test('going home from zen saves the best without opening the summary, going home from a level does not', () => {
+      startZenMode();
+      gameState.score = 300;
+      goHome();
+      expect(storageMock.saveZenBestScore).toHaveBeenCalledWith(300);
+      expect(dom.zenSummaryModal.classList.contains('hidden')).toBe(true);
+
+      storageMock.saveZenBestScore.mockClear();
+      startLevel(1);
+      gameState.score = 400;
+      goHome();
+      expect(storageMock.saveZenBestScore).not.toHaveBeenCalled();
     });
 
     test('a saved game changing in another tab does not interrupt zen mode', () => {

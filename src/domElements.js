@@ -98,6 +98,8 @@ export const keepGoingDescription = document.getElementById('keepGoingDescriptio
 // Zen session summary modal
 export const zenSummaryModal = document.getElementById('zenSummaryModal');
 export const zenSummaryScore = document.getElementById('zenSummaryScore');
+export const zenSummaryBest = document.getElementById('zenSummaryBest');
+export const zenSummaryNewBest = document.getElementById('zenSummaryNewBest');
 export const zenSummaryMatches = document.getElementById('zenSummaryMatches');
 export const zenSummaryLongestCombo = document.getElementById('zenSummaryLongestCombo');
 export const zenSummaryContinueBtn = document.getElementById('zenSummaryContinueBtn');

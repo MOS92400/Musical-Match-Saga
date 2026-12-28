@@ -14,6 +14,9 @@ const TIMER_MODE_KEY = 'musicalMatchSaga.timerMode';
 // game or a damaged save cannot wipe it. It holds only finished games.
 export const LEADERBOARD_KEY = 'musicalMatchSaga.leaderboard';
 export const LEADERBOARD_LIMIT = 10;
+// Kept apart from the game save, like the leaderboard, so starting a new
+// game or a damaged save cannot wipe it.
+export const ZEN_BEST_KEY = 'musicalMatchSaga.zenBest';
 
 export const LEVEL_BESTS_KEY = 'musicalMatchSaga.levelBests';
 
@@ -419,6 +422,26 @@ export function getLeaderboard() {
   } catch {
     return [];
   }
+}
+
+export function getZenBestScore() {
+  try {
+    return cleanHighScore(JSON.parse(localStorage.getItem(ZEN_BEST_KEY)));
+  } catch {
+    return 0;
+  }
+}
+
+export function saveZenBestScore(score) {
+  if (Number.isInteger(score) && score > getZenBestScore()) {
+    try {
+      localStorage.setItem(ZEN_BEST_KEY, JSON.stringify(score));
+      return { isNewBest: true, saved: true };
+    } catch {
+      return { isNewBest: true, saved: false };
+    }
+  }
+  return { isNewBest: false, saved: true };
 }
 
 export function getUnlockedAchievements() {

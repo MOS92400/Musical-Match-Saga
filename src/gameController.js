@@ -11,7 +11,7 @@ import {
   updateTimerDisplay,
   updateTotalScoreDisplay
 } from './ui.js';
-import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, hasTutorialCompleted, markTutorialCompleted, isTimerMode, mostGenerousTimerMode } from './storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState, getLeaderboard, getZenBestScore, saveZenBestScore, hasTutorialCompleted, markTutorialCompleted, isTimerMode, mostGenerousTimerMode } from './storage.js';
 import {
   getSafeSymbol,
   hasPossibleMoves,
@@ -366,6 +366,7 @@ export function hideGameOver() {
 }
 
 export function goHome() {
+  if (isZenMode()) {saveZenBest();}
   // Auto-save progress before going home (a no-op in Zen mode, which is
   // never saved, so leaving Zen cannot touch level progress).
   autoSaveProgress();
@@ -744,9 +745,16 @@ export function finishTutorialAndStart() {
    ZEN MODE
 ----------------------------------- */
 
+// Keeps the score if it's the best Zen score, and says whether it is.
+function saveZenBest() {
+  const { isNewBest, saved } = saveZenBestScore(gameState.score);
+  if (!saved) {reportSaveFailureOnce();}
+  return isNewBest && saved;
+}
+
 // Zen is a separate, unending session: no timer (whatever the Level timer
-// setting says), moves, lives or objectives, and nothing is saved, so level
-// progress, lives and Best Score are left exactly as they were.
+// setting says), moves, lives or objectives, and only its best score is saved,
+// apart from level progress, lives and Best Score.
 export function startZenMode() {
   if (gameState.isTransitioning) {return false;}
   hideGameOver();
@@ -774,7 +782,7 @@ export function startZenMode() {
 }
 
 // Ends the Zen session at the player's choice and shows its summary.
-// Nothing is saved and no level outcome is recorded.
+// Saves only the Zen best score and records no level outcome.
 export function endZenSession() {
   if (!isZenMode()) {return;}
   if (gameState.isResolving) {
@@ -788,8 +796,17 @@ export function endZenSession() {
   gameState.timerActive = false;
   stopTimer(gameState);
 
+  const isNewBest = saveZenBest();
+  const zenBest = getZenBestScore();
+
   if (dom.zenSummaryScore) {
     dom.zenSummaryScore.textContent = `Score: ${formatScore(gameState.score)}`;
+  }
+  if (dom.zenSummaryBest) {
+    dom.zenSummaryBest.textContent = `Zen best: ${formatScore(zenBest)}`;
+  }
+  if (dom.zenSummaryNewBest) {
+    dom.zenSummaryNewBest.classList.toggle('hidden', !isNewBest);
   }
   if (dom.zenSummaryMatches) {
     dom.zenSummaryMatches.textContent = `Matches: ${gameState.matchCount || 0}`;
@@ -799,7 +816,10 @@ export function endZenSession() {
   }
   showElement(dom.zenSummaryModal);
   dom.zenSummaryContinueBtn?.focus();
-  announce(`Zen session ended. Score ${formatScore(gameState.score)}, ${gameState.matchCount || 0} matches, longest combo ${gameState.longestCombo || 0}.`);
+  const bestAnnouncement = isNewBest
+    ? `New Zen best: ${formatScore(zenBest)}!`
+    : `Zen best ${formatScore(zenBest)}.`;
+  announce(`Zen session ended. Score ${formatScore(gameState.score)}, ${gameState.matchCount || 0} matches, longest combo ${gameState.longestCombo || 0}. ${bestAnnouncement}`);
 }
 
 // Dismisses the Zen summary and carries on with the same session.
