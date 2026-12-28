@@ -50,6 +50,7 @@ jest.mock('../src/gameController.js', () => ({
   leaveForOtherTab: jest.fn(),
   restartTimerForLevel: jest.fn(),
   autoSaveProgress: jest.fn(),
+  saveZenBest: jest.fn(),
 }));
 
 let gc;
@@ -686,7 +687,7 @@ describe('script.js entry point', () => {
       expect(gc.autoSaveProgress).toHaveBeenCalledTimes(1);
     });
 
-    test('hiding or closing the page does not save outside an active level', () => {
+    test('hiding or closing the page does not save level progress outside an active level', () => {
       // Home screen
       byId('game-board-container').classList.add('hidden');
       setDocumentHidden(true);
@@ -708,6 +709,8 @@ describe('script.js entry point', () => {
       setDocumentHidden(true);
       window.dispatchEvent(new Event('pagehide'));
       expect(gc.autoSaveProgress).not.toHaveBeenCalled();
+
+      expect(gc.saveZenBest).toHaveBeenCalledTimes(2);
 
       // Tutorial open
       setDocumentHidden(false);

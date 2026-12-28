@@ -41,7 +41,7 @@ Musical Match Saga is a free match-3 puzzle game with a musical twist, for deskt
 
 New players can follow the in game tutorial, which walks through swapping tiles and collecting the instruments shown at the top of the screen.
 
-Zen mode removes the move and time limits for a relaxed game. Zen mode still unlocks achievements.
+Zen mode removes the move and time limits for a relaxed game. Zen mode still unlocks achievements. Your best Zen score is saved when you hide or close the page, but the Zen board itself is not saved.
 
 ### Controls
 

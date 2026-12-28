@@ -745,11 +745,15 @@ export function finishTutorialAndStart() {
    ZEN MODE
 ----------------------------------- */
 
-// Keeps the score if it's the best Zen score, and says whether it is.
-function saveZenBest() {
-  const { isNewBest, saved } = saveZenBestScore(gameState.score);
+// Keep the starting best for the summary, even if the score is saved
+// while the player is away from the tab.
+let zenBestAtStart = 0;
+
+// Keeps the score if it's the best Zen score, without ending the session.
+export function saveZenBest() {
+  const { saved } = saveZenBestScore(gameState.score);
   if (!saved) {reportSaveFailureOnce();}
-  return isNewBest && saved;
+  return saved;
 }
 
 // Zen is a separate, unending session: no timer (whatever the Level timer
@@ -765,6 +769,7 @@ export function startZenMode() {
   setSelectedCell(null);
 
   resetZenState();
+  zenBestAtStart = getZenBestScore();
   showGameUI();
 
   updateScoreDisplay(dom.scoreDisplay, gameState.score, { animate: false });
@@ -796,8 +801,9 @@ export function endZenSession() {
   gameState.timerActive = false;
   stopTimer(gameState);
 
-  const isNewBest = saveZenBest();
+  const saved = saveZenBest();
   const zenBest = getZenBestScore();
+  const isNewBest = saved && gameState.score > zenBestAtStart && gameState.score === zenBest;
 
   if (dom.zenSummaryScore) {
     dom.zenSummaryScore.textContent = `Score: ${formatScore(gameState.score)}`;

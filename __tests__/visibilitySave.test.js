@@ -127,6 +127,81 @@ describe('saving timer on page hide or close', () => {
     expect(document.getElementById('timerDisplay').textContent).toBe('Time: 0:55');
   });
 
+  test.each(['visibilitychange', 'pagehide'])('saving Zen on %s keeps the best without changing the session or level progress', (event) => {
+    const app = bootApp();
+    app.storage.saveLevelStart({ level: 2, lives: 4, totalScore: 500, timerMode: 'normal' });
+    app.storage.saveZenBestScore(100);
+    const originalSave = app.storage.loadGameProgress();
+    const originalHighScore = app.storage.getHighScore();
+    const originalLeaderboard = app.storage.getLeaderboard();
+
+    document.getElementById('zenBtn').click();
+    const board = document.getElementById('gameBoard');
+    const cells = Array.from(board.children);
+    const boardBefore = board.innerHTML;
+    const sessionId = app.gameState.sessionId;
+    const lives = app.gameState.lives;
+    app.gameState.score = 160;
+    app.gameState.matchCount = 2;
+
+    if (event === 'visibilitychange') {
+      setDocumentHidden(true);
+      setDocumentHidden(false);
+    } else {
+      window.dispatchEvent(new Event('pagehide'));
+    }
+
+    expect(app.storage.getZenBestScore()).toBe(160);
+    expect(app.gameState.sessionId).toBe(sessionId);
+    expect(app.gameState.mode).toBe('zen');
+    expect(app.gameState.timerActive).toBe(true);
+    expect(app.gameState.score).toBe(160);
+    expect(app.gameState.matchCount).toBe(2);
+    expect(board.innerHTML).toBe(boardBefore);
+    cells.forEach((cell, index) => expect(board.children[index]).toBe(cell));
+    expect(document.getElementById('zenSummaryModal').classList.contains('hidden')).toBe(true);
+    expect(app.storage.loadGameProgress()).toEqual(originalSave);
+    expect(app.gameState.lives).toBe(lives);
+    expect(app.storage.getHighScore()).toBe(originalHighScore);
+    expect(app.storage.getLeaderboard()).toEqual(originalLeaderboard);
+
+    document.getElementById('endZenSessionBtn').click();
+    expect(document.getElementById('zenSummaryNewBest').classList.contains('hidden')).toBe(false);
+    expect(document.getElementById('zenSummaryBest').textContent).toBe('Zen best: 160');
+
+    // The best survives a reload and isn't replaced by a lower second session.
+    const reloaded = bootApp();
+    expect(reloaded.storage.getZenBestScore()).toBe(160);
+    document.getElementById('zenBtn').click();
+    reloaded.gameState.score = 100;
+    setDocumentHidden(true);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(reloaded.storage.getZenBestScore()).toBe(160);
+    setDocumentHidden(false);
+    document.getElementById('endZenSessionBtn').click();
+    expect(document.getElementById('zenSummaryNewBest').classList.contains('hidden')).toBe(true);
+  });
+
+  test('background Zen saving reports blocked storage without ending the session', () => {
+    const app = bootApp();
+    document.getElementById('zenBtn').click();
+    app.gameState.score = 160;
+    jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('Storage blocked');
+    });
+
+    setDocumentHidden(true);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(app.storage.getZenBestScore()).toBe(0);
+    expect(document.getElementById('saveFailedNotice').classList.contains('hidden')).toBe(false);
+    expect(app.gameState.timerActive).toBe(true);
+    expect(document.getElementById('zenSummaryModal').classList.contains('hidden')).toBe(true);
+
+    setDocumentHidden(false);
+    document.getElementById('endZenSessionBtn').click();
+    expect(document.getElementById('zenSummaryNewBest').classList.contains('hidden')).toBe(true);
+  });
+
   test('hiding or closing during a resolving move saves the timer without replacing the last completed board', () => {
     const app = bootApp();
     app.storage.markTutorialCompleted();
