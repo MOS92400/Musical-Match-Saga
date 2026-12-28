@@ -161,5 +161,22 @@ describe('responsive style rules that make the game fit different screens', () =
     expect(containerRule).not.toMatch(/overflow:\s*hidden;/);
     expect(homeContainerRule).toMatch(/max-height:\s*none;/);
     expect(homeContainerRule).toMatch(/overflow:\s*visible;/);
+    // #804: the home column must not stretch to fill the phone height, or
+    // the spare space collects between Level timer and the footer links.
+    expect(homeContainerRule).toMatch(/flex:\s*0 0 auto;/);
+    expect(homeContainerRule).not.toMatch(/flex:\s*1 0 auto;/);
+
+    // The spare height is shared above the title and below the footer via
+    // auto margins, in a phone block after the margin: 0 auto rule so the
+    // auto top margin is not overridden by it.
+    const lateMobileBlock = blockFrom(
+      homeCss.slice(homeCss.lastIndexOf('@media (max-width: 600px)')),
+      '@media (max-width: 600px)'
+    );
+    expect(ruleFrom(lateMobileBlock, '.home-active.container:not(.game-active)'))
+      .toMatch(/margin-top:\s*auto;/);
+    expect(lateMobileBlock).toMatch(/\.site-footer\s*\{[^}]*margin-bottom:\s*auto;/);
+    expect(homeCss.lastIndexOf('@media (max-width: 600px)'))
+      .toBeGreaterThan(homeCss.indexOf('--color-primary-soft'));
   });
 });
