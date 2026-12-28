@@ -21,60 +21,69 @@ const progress = {
   allLevelsComplete: false
 };
 
-// Every achievement: id, name, description and a check function. The check
+// Every achievement: id, name, badge icon, description and a check function. The check
 // receives a context built by buildContext().
 export const ACHIEVEMENTS = [
   {
     id: 'first-move',
     name: 'First Move',
+    icon: '👆',
     description: 'Swap two tiles for the first time.',
     check: (ctx) => ctx.firstMove
   },
   {
     id: 'first-match',
     name: 'First Match',
+    icon: '🎵',
     description: 'Find your first match.',
     check: (ctx) => ctx.firstMatch
   },
   {
     id: 'first-five-match',
     name: 'First 5-Match',
+    icon: '🖐️',
     description: 'Make a match of 5 or more tiles at once.',
     check: (ctx) => ctx.maxMatchSize >= 5
   },
   {
     id: 'four-step-chain',
     name: '4-Step Chain',
+    icon: '🔗',
     description: 'Trigger a chain of 4 match waves.',
     check: (ctx) => ctx.chainDepth >= 4
   },
   {
     id: 'first-keep-going',
     name: 'Keep Going',
+    icon: '💪',
     description: 'Use Keep Going to add moves in a level.',
     check: (ctx) => ctx.keepGoingUsed
   },
   {
     id: 'win-a-level',
     name: 'Level Complete',
+    icon: '🎉',
     description: 'Win a level.',
     check: (ctx) => ctx.wonLevel
   },
   {
     id: 'finish-with-5-moves',
     name: 'Finish with 5 Moves Left',
+    icon: '🎯',
     description: 'Win a level with 5 or more moves left.',
     check: (ctx) => ctx.finishedWithMovesLeft
   },
   {
     id: 'complete-all-levels',
     name: 'Complete All Levels',
+    icon: '🏆',
     description: 'Win the final level of the game.',
     check: (ctx) => ctx.allLevelsComplete
   },
   {
     id: 'clear-all',
     name: 'Clear All',
+    icon: '⭐',
     description: 'Trigger a clear-all (star) special.',
     check: (ctx) => ctx.clearAllTriggered
   }
@@ -211,31 +220,56 @@ function showUnlockToast(achievement) {
   }, 2600);
 }
 
-// Renders the achievements list (badges with name, description and locked
-// or unlocked state) into the given element, or #achievementsList.
+// Renders the achievements list (badge icon, name, description and locked
+// or unlocked state beside the name) into the given element, or
+// #achievementsList. The icon and tick are decorative: screen readers hear
+// the name, description and Locked/Unlocked word.
 export function renderAchievementsScreen(listEl) {
   const el = listEl || achievementsList;
   if (!el || typeof document === 'undefined') { return; }
   const unlocked = getUnlockedAchievements();
   el.innerHTML = '';
   for (const achievement of ACHIEVEMENTS) {
+    const isUnlocked = unlocked.includes(achievement.id);
     const item = document.createElement('li');
-    item.className = `achievement-badge${unlocked.includes(achievement.id) ? ' achievement-unlocked' : ' achievement-locked'}`;
+    item.className = `achievement-badge${isUnlocked ? ' achievement-unlocked' : ' achievement-locked'}`;
     item.dataset.id = achievement.id;
+
+    const icon = document.createElement('span');
+    icon.className = 'achievement-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    icon.textContent = achievement.icon;
 
     const name = document.createElement('span');
     name.className = 'achievement-name';
     name.textContent = achievement.name;
 
+    const status = document.createElement('span');
+    status.className = 'achievement-status';
+    if (isUnlocked) {
+      const tick = document.createElement('span');
+      tick.className = 'achievement-tick';
+      tick.setAttribute('aria-hidden', 'true');
+      tick.textContent = '✓';
+      status.appendChild(tick);
+    }
+    status.appendChild(document.createTextNode(isUnlocked ? 'Unlocked' : 'Locked'));
+
+    // Name and status share a header line; flex-wrap lets the status drop
+    // under the name when the text is large instead of squeezing it.
+    const header = document.createElement('div');
+    header.className = 'achievement-header';
+    header.append(name, status);
+
     const description = document.createElement('p');
     description.className = 'achievement-description';
     description.textContent = achievement.description;
 
-    const status = document.createElement('span');
-    status.className = 'achievement-status';
-    status.textContent = unlocked.includes(achievement.id) ? 'Unlocked' : 'Locked';
+    const details = document.createElement('div');
+    details.className = 'achievement-details';
+    details.append(header, description);
 
-    item.append(name, description, status);
+    item.append(icon, details);
     el.appendChild(item);
   }
 }
