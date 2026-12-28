@@ -42,9 +42,10 @@
         <code>musicalMatchSaga</code> stores your saved game progress, including:
         <ul>
           <li>Your high score and the highest level you have reached.</li>
-          <li>Your saved level, including its lives, score, total score, moves left, timer, board layout, objective
-            counters, timestamp, whether you've used Keep Going on this level, your best score from when this game
-            started, and a version number so older saves can still be loaded.</li>
+          <li>Your saved level, including its lives, score, total score, moves left, timer, timer setting, the most
+            generous timer setting used in this game, board layout, objective counters, timestamp, whether you've used
+            Keep Going on this level, your best score from when this game started, and a version number so older saves
+            can still be loaded.</li>
         </ul>
       </li>
       <li>
@@ -58,8 +59,8 @@
       </li>
       <li>
         <code>musicalMatchSaga.leaderboard</code> stores your best finished games for the local leaderboard (up to 10):
-        each game's total score, the level reached, the date the game finished, and the timer setting used. It is kept
-        separate from your saved game, so starting a new game does not remove it.
+        each game's total score, the level reached, the date the game finished, the timer setting used, and whether all
+        levels were completed. It is kept separate from your saved game, so starting a new game does not remove it.
       </li>
       <li>
         <code>musicalMatchSaga.levelBests</code> stores your best score for each level you have completed. It is kept
