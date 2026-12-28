@@ -25,7 +25,8 @@ import {
   useThisTab,
   leaveForOtherTab,
   restartTimerForLevel,
-  autoSaveProgress
+  autoSaveProgress,
+  saveZenBest
 } from './gameController.js';
 import { STORAGE_KEY, getTimerMode, canSave, saveGameProgress, loadGameProgress } from './storage.js';
 import { reportSaveFailureOnce } from './saveFailureNotice.js';
@@ -351,16 +352,20 @@ function init() {
   });
 
   // Pause the countdown while the tab is hidden, and save the current timer
-  // when the page is hidden or closed during a level.
+  // when the page is hidden or closed during a level. In Zen, save only
+  // the best score, without ending the session.
   let pausedByVisibility = false;
   const levelInProgress = () =>
     Boolean(dom.gameBoardContainer) &&
     !dom.gameBoardContainer.classList.contains('hidden') &&
     !gameState.levelComplete;
-  const saveActiveLevel = () => {
+  const saveActiveGame = () => {
+    if (levelInProgress() && isZenMode()) {
+      saveZenBest();
+      return;
+    }
     if (
       levelInProgress() &&
-      !isZenMode() &&
       !document.querySelector('.tutorial-overlay') &&
       (!dom.otherTabModal || dom.otherTabModal.classList.contains('hidden'))
     ) {
@@ -382,14 +387,14 @@ function init() {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       if (levelInProgress() && pauseTimer(gameState)) { pausedByVisibility = true; }
-      saveActiveLevel();
+      saveActiveGame();
     } else {
       if (pausedByVisibility && levelInProgress()) { resumeTimer(gameState); }
       pausedByVisibility = false;
     }
   });
 
-  window.addEventListener('pagehide', saveActiveLevel);
+  window.addEventListener('pagehide', saveActiveGame);
 }
 
 // loadCheck.js shows the same message when this file doesn't get to run.
