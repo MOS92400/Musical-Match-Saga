@@ -32,11 +32,13 @@ beforeEach(() => {
   resetAchievementsProgress();
 });
 
-test('the list has at least eight achievements, each with id, name, description and check', () => {
+test('the list has at least eight achievements, each with id, name, icon, description and check', () => {
   expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(8);
   for (const achievement of ACHIEVEMENTS) {
     expect(typeof achievement.id).toBe('string');
     expect(typeof achievement.name).toBe('string');
+    expect(typeof achievement.icon).toBe('string');
+    expect(achievement.icon.length).toBeGreaterThan(0);
     expect(typeof achievement.description).toBe('string');
     expect(typeof achievement.check).toBe('function');
   }
@@ -194,4 +196,37 @@ test('achievements screen shows locked and unlocked badges with descriptions', (
       expect(item.classList.contains('achievement-locked')).toBe(true);
     }
   }
+});
+
+test('achievements screen shows a badge icon and the status beside the name', () => {
+  saveUnlockedAchievements(['first-move']);
+  document.body.innerHTML = '<ul id="achievementsList" role="list"></ul>';
+  renderAchievementsScreen();
+
+  for (const item of document.getElementById('achievementsList').children) {
+    const achievement = ACHIEVEMENTS.find((a) => a.id === item.dataset.id);
+    const icon = item.querySelector('.achievement-icon');
+    expect(icon).not.toBeNull();
+    expect(icon.textContent).toBe(achievement.icon);
+    expect(icon.getAttribute('aria-hidden')).toBe('true');
+
+    // Name and status share the header; the description sits below it.
+    const header = item.querySelector('.achievement-header');
+    expect(header.querySelector('.achievement-name').textContent).toBe(achievement.name);
+    expect(header.querySelector('.achievement-description')).toBeNull();
+    expect(item.querySelector('.achievement-description').textContent).toBe(achievement.description);
+  }
+
+  const unlocked = document.querySelector('[data-id="first-move"]');
+  const unlockedStatus = unlocked.querySelector('.achievement-header .achievement-status');
+  expect(unlockedStatus.textContent).toContain('Unlocked');
+  const tick = unlockedStatus.querySelector('.achievement-tick');
+  expect(tick).not.toBeNull();
+  expect(tick.textContent).toBe('✓');
+  expect(tick.getAttribute('aria-hidden')).toBe('true');
+
+  const locked = document.querySelector('[data-id="first-match"]');
+  const lockedStatus = locked.querySelector('.achievement-header .achievement-status');
+  expect(lockedStatus.textContent).toBe('Locked');
+  expect(lockedStatus.querySelector('.achievement-tick')).toBeNull();
 });
