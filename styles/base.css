@@ -118,8 +118,10 @@ a:focus-visible {
 
 @media (max-width: 767px) {
     :where(.game-page) body {
-        display: block;
+        display: flex;
+        flex-direction: column;
         min-height: 100vh;
+        min-height: 100dvh;
         margin: 0;
         -ms-overflow-style: none; /* IE and Edge */
         scrollbar-width: none;    /* Firefox */
