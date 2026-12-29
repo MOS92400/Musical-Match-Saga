@@ -217,6 +217,32 @@ describe('UI functions', () => {
     expect(movesDisplay.textContent).toBe('Moves: 10');
   });
 
+  test('updateMovesDisplay warns once at 3 moves or fewer and clears on a new level', () => {
+    const announce = jest.spyOn(utils, 'announce');
+    const movesDisplay = document.createElement('div');
+
+    updateMovesDisplay(movesDisplay, 4);
+    expect(movesDisplay.classList.contains('low-moves')).toBe(false);
+    expect(announce).not.toHaveBeenCalled();
+
+    updateMovesDisplay(movesDisplay, 3);
+    expect(movesDisplay.classList.contains('low-moves')).toBe(true);
+    expect(announce).toHaveBeenCalledTimes(1);
+    expect(announce).toHaveBeenCalledWith('3 moves left');
+
+    updateMovesDisplay(movesDisplay, 2);
+    expect(movesDisplay.classList.contains('low-moves')).toBe(true);
+    expect(announce).toHaveBeenCalledTimes(1);
+
+    updateMovesDisplay(movesDisplay, 10);
+    expect(movesDisplay.classList.contains('low-moves')).toBe(false);
+
+    updateMovesDisplay(movesDisplay, 3);
+    expect(announce).toHaveBeenCalledTimes(2);
+
+    announce.mockRestore();
+  });
+
   test('updateScoreDisplay updates the score display element correctly', () => {
     const scoreDisplay = document.createElement('div');
     updateScoreDisplay(scoreDisplay, 150, { animate: false });
