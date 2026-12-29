@@ -52,8 +52,21 @@ export function updateLivesDisplay(livesDisplay, lives, { lost = false } = {}) {
   }
 }
 
+const lowMovesWarned = new WeakMap();
+
 export function updateMovesDisplay(movesDisplay, movesLeft) {
+  if (!movesDisplay) { return; }
   movesDisplay.textContent = `Moves: ${movesLeft}`;
+  const low = movesLeft <= 3 && movesLeft > 0;
+  movesDisplay.classList?.toggle('low-moves', low);
+  if (!low) {
+    if (movesLeft > 3) { lowMovesWarned.delete(movesDisplay); }
+    return;
+  }
+  if (!lowMovesWarned.get(movesDisplay)) {
+    lowMovesWarned.set(movesDisplay, true);
+    announce(`${movesLeft} moves left`);
+  }
 }
 
 const SCORE_ANIMATION_DURATION = 400;
