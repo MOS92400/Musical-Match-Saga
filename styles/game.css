@@ -1003,6 +1003,20 @@ body:has(.container.game-active) .site-footer {
   animation: timerWarningPulse 1s ease-in-out infinite;
 }
 
+#movesDisplay.low-moves {
+  background: #c92a2a;
+  color: #fff;
+  border-color: #c92a2a;
+  box-shadow: 0 0 0 2px rgba(201, 42, 42, 0.18), 0 6px 14px rgba(201, 42, 42, 0.28);
+  animation: timerWarningPulse 1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #movesDisplay.low-moves {
+    animation: none;
+  }
+}
+
 @keyframes timerWarningPulse {
   0%, 100% { transform: scale(1); }
   50%       { transform: scale(1.04); }
