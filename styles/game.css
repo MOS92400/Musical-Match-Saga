@@ -429,9 +429,13 @@ body:has(.container.game-active) .site-footer {
   animation: specialColSweep var(--special-line-duration) ease-out forwards;
 }
 
-.special-fx-burst {
+.special-fx-burst,
+.special-fx-board-burst {
   left: calc(var(--board-padding) + (var(--fx-col, 0) + 0.5) / var(--board-size, 7) * (100% - 2 * var(--board-padding)));
   top: calc(var(--board-padding) + (var(--fx-row, 0) + 0.5) / var(--board-size, 7) * (100% - 2 * var(--board-padding)));
+}
+
+.special-fx-burst {
   width: 110%;
   height: 110%;
   background: radial-gradient(circle, rgba(255, 255, 255, 0.92) 0%, rgba(251, 191, 36, 0.65) 35%, rgba(245, 158, 11, 0) 70%);
