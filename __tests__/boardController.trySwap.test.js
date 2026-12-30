@@ -1250,5 +1250,26 @@ describe('trySwap', () => {
       expect(targetCell.classList.contains('swapping-back')).toBe(false);
       expect(gameState.isResolving).toBe(false);
     });
+
+    test.each([false, true])('marks invalid swap tiles and announces no match (reduce motion: %s)', async reduceMotion => {
+      window.matchMedia = jest.fn(() => ({ matches: reduceMotion }));
+      boardMock.findMatches.mockReturnValueOnce([]);
+
+      const move = trySwap(sourceCell, targetCell);
+      await jest.advanceTimersByTimeAsync(reduceMotion ? SWAP_DURATION_MS : SWAP_DURATION_MS * 2);
+      await move;
+
+      expect(sourceCell.classList.contains('invalid')).toBe(true);
+      expect(targetCell.classList.contains('invalid')).toBe(true);
+
+      // announce() sets the live-region text after a 50ms timeout.
+      await jest.advanceTimersByTimeAsync(50);
+      expect(srAnnouncer.textContent).toBe('No match. Tiles swapped back.');
+      expect(sourceCell.classList.contains('invalid')).toBe(true);
+
+      await jest.advanceTimersByTimeAsync(200);
+      expect(sourceCell.classList.contains('invalid')).toBe(false);
+      expect(targetCell.classList.contains('invalid')).toBe(false);
+    });
   });
 });
