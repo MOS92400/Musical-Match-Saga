@@ -244,6 +244,27 @@ body:has(.container.game-active) .site-footer {
   }
 }
 
+.cell.invalid {
+  z-index: 2;
+  animation: invalidShake 0.25s ease-in-out;
+  box-shadow: inset 0 0 0 3px #dc2626;
+}
+
+@keyframes invalidShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 .cell.matched {
   background-color: #bbf7d0;
   box-shadow: inset 0 0 0 2.5px #15803d;
@@ -576,6 +597,11 @@ body:has(.container.game-active) .site-footer {
   .cell.swapping-back {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
+  }
+
+  .cell.invalid {
+    animation: none !important;
     transform: none !important;
   }
 

@@ -346,7 +346,14 @@ async function swapAndCheckMatch(sourceCell, targetCell, session) {
           await wait(SWAP_DURATION_MS);
           clearSwapStyles(sourceCell, targetCell);
         }
-        return null;
+        sourceCell.classList.add('invalid');
+      targetCell.classList.add('invalid');
+      announce('No match. Tiles swapped back.');
+      setTimeout(() => {
+        sourceCell.classList.remove('invalid');
+        targetCell.classList.remove('invalid');
+      }, 250);
+      return null;
       }
     }
   } finally {
