@@ -244,6 +244,27 @@ body:has(.container.game-active) .site-footer {
   }
 }
 
+.cell.invalid {
+  z-index: 2;
+  animation: invalidShake 0.25s ease-in-out;
+  box-shadow: inset 0 0 0 3px #dc2626;
+}
+
+@keyframes invalidShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 .cell.matched {
   background-color: #bbf7d0;
   box-shadow: inset 0 0 0 2.5px #15803d;
@@ -461,16 +482,79 @@ body:has(.container.game-active) .site-footer {
   75% { transform: translate(-1px, 0); }
 }
 
+.cell.invalid {
+  z-index: 2;
+  animation: invalidShake 0.25s ease-in-out;
+  box-shadow: inset 0 0 0 3px #dc2626;
+}
+
+@keyframes invalidShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 .cell.matched.special-clearing-row {
   background-color: #ede9fe;
   box-shadow: inset 0 0 0 2.5px #5b21b6, 0 0 12px rgba(124, 58, 237, 0.5);
   animation: specialRowClear var(--special-line-duration) ease-in forwards;
 }
 
+.cell.invalid {
+  z-index: 2;
+  animation: invalidShake 0.25s ease-in-out;
+  box-shadow: inset 0 0 0 3px #dc2626;
+}
+
+@keyframes invalidShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
+}
+
 .cell.matched.special-clearing-col {
   background-color: #d1fae5;
   box-shadow: inset 0 0 0 2.5px #047857, 0 0 12px rgba(5, 150, 105, 0.5);
   animation: specialColClear var(--special-line-duration) ease-in forwards;
+}
+
+.cell.invalid {
+  z-index: 2;
+  animation: invalidShake 0.25s ease-in-out;
+  box-shadow: inset 0 0 0 3px #dc2626;
+}
+
+@keyframes invalidShake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  50% {
+    transform: translateX(4px);
+  }
+  75% {
+    transform: translateX(-2px);
+  }
 }
 
 .cell.matched.special-clearing-bomb {
@@ -576,6 +660,11 @@ body:has(.container.game-active) .site-footer {
   .cell.swapping-back {
     animation: none !important;
     transition: none !important;
+    transform: none !important;
+  }
+
+  .cell.invalid {
+    animation: none !important;
     transform: none !important;
   }
 
