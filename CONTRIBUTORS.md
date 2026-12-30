@@ -4,10 +4,17 @@ Thank you to everyone who has helped make Musical Match Saga what it is. This in
 
 Names are GitHub usernames only. The list is kept up to date by the maintainer in batches from merged pull requests, so please don't add your own name in a pull request — see the [contributing guide](CONTRIBUTING.md#getting-credited) for how to be included.
 
+- [@9jaDevo](https://github.com/9jaDevo)
+- [@AdityaSinghShishodia](https://github.com/AdityaSinghShishodia)
+- [@Aissam1206](https://github.com/Aissam1206)
+- [@Amaann190](https://github.com/Amaann190)
+- [@Anshieee](https://github.com/Anshieee)
+- [@atharva-undisputed](https://github.com/atharva-undisputed)
 - [@avi-i05](https://github.com/avi-i05)
 - [@Avi974](https://github.com/Avi974)
 - [@bhuwan1321](https://github.com/bhuwan1321)
 - [@biplabmahato](https://github.com/biplabmahato)
+- [@blazze-dev](https://github.com/blazze-dev)
 - [@chaser940428-pixel](https://github.com/chaser940428-pixel)
 - [@daichunghy](https://github.com/daichunghy)
 - [@Daronely](https://github.com/Daronely)
@@ -53,9 +60,11 @@ Names are GitHub usernames only. The list is kept up to date by the maintainer i
 - [@Pradeep-git-dev](https://github.com/Pradeep-git-dev)
 - [@pragyaonherlaptop](https://github.com/pragyaonherlaptop)
 - [@Pratham2511](https://github.com/Pratham2511)
+- [@punithgowdagowda23-svg](https://github.com/punithgowdagowda23-svg)
 - [@rohitkumar329](https://github.com/rohitkumar329)
 - [@rponparasakthi](https://github.com/rponparasakthi)
 - [@saftman](https://github.com/saftman)
+- [@sapeya-dev](https://github.com/sapeya-dev)
 - [@sapeyasapeya-create](https://github.com/sapeyasapeya-create)
 - [@ShahriarSaeik](https://github.com/ShahriarSaeik)
 - [@shwetabilhare-hash](https://github.com/shwetabilhare-hash)
@@ -65,5 +74,7 @@ Names are GitHub usernames only. The list is kept up to date by the maintainer i
 - [@Valexander7](https://github.com/Valexander7)
 - [@webdesignerorangecounty](https://github.com/webdesignerorangecounty)
 - [@XiaoBeiAjie](https://github.com/XiaoBeiAjie)
+- [@yuvvalhushcoder](https://github.com/yuvvalhushcoder)
+- [@zaiduuxd](https://github.com/zaiduuxd)
 
 If you have helped in another way and would like to be credited, let us know on the issue or pull request where you contributed.
